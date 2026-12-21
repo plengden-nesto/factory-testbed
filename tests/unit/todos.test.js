@@ -4,7 +4,7 @@ import { createStore, ValidationError } from "../../src/todos.js";
 
 test("add trims the title and starts not done", () => {
   const store = createStore();
-  assert.deepEqual(store.add("  buy milk "), { id: 1, title: "buy milk", done: false });
+  assert.deepEqual(store.add("  buy milk "), { id: 1, title: "BROKEN ON PURPOSE", done: false });
 });
 
 test("add rejects an empty title", () => {
