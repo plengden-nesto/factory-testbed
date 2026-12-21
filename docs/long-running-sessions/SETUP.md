@@ -35,7 +35,7 @@ Branches:
 
 ## Your steps, in order
 
-### 1. Fix GitHub login and push
+### 1. Fix GitHub login and push (done 2026-12-21)
 
 ```bash
 gh auth login -h github.com
@@ -108,7 +108,7 @@ Ask Claude to run `touch ../hello.txt`. It must fail.
 - `/auto-mode-setup`, then `claude auto-mode critique`
 - `/install-github-app` (pick the review workflow)
 
-### 4. GitHub branch rules for `main`
+### 4. GitHub branch rules for `main` (done 2026-12-21)
 
 - Require a PR.
 - Require status check `check` from GitHub Actions (pin the source).
@@ -116,9 +116,10 @@ Ask Claude to run `touch ../hello.txt`. It must fail.
 - Dismiss stale approvals. Include admins. Take yourself off the bypass list.
 - Code-owner review: skip it, you work alone (you cannot approve your own PR). Turn it on when someone else joins.
 - No deploys exist, so no GitHub environment is needed yet.
-- Private repo? Branch rules need a paid GitHub plan.
+- The repo is public, so branch rules work on the free plan.
 
-Test: open a PR with a broken test and confirm you cannot merge it.
+Tested: a PR with a broken test showed `BLOCKED`, and a direct push to `main` was refused.
+Every change to `main` now needs a PR with a green `check` job.
 
 ### 5. Cloud environment (claude.ai/code → New environment)
 
@@ -148,7 +149,6 @@ Before you merge: `git diff main -- tests/acceptance/` must show only the new te
 
 ## Things not checked
 
-- The GitHub repo state (empty or not) and its branch rules: `gh` login is broken.
 - The hook in a real cloud session (Ubuntu). Only proven on macOS.
 - Whether your plan includes cloud sessions, Projects, and Code Review.
 - `/doctor prompt-audit`, `/permissions`, `/hooks` output: those run inside Claude Code only.
