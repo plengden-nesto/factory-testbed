@@ -1,0 +1,9 @@
+Add a way to mark a todo as done, and filter the list by done state. Users want to tick items off and see only what is left. Out of scope: deleting todos, persistence, auth.
+
+You're done when scripts/check.sh passes, including the tests in tests/acceptance/. Those tests check the work, so solve the real problem and not just the cases they cover. Follow .claude/skills/verify/SKILL.md and include its output.
+
+I won't be around, so make the small decisions yourself and commit as you go. If you can't reach something you need or a test looks wrong, push what you have and tell me what's blocking you. Do not edit tests/acceptance/, scripts/check.sh, .claude/ or .github/.
+
+Before you open the PR, give one subagent the task and the diff, and have it review it against REVIEW.md on the default branch. Have a second subagent check those findings against the code. Fix the ones that hold up and list the rest in the PR with the reason. One round only.
+
+Open a PR with how you tested it and the output, the decisions you made, the risk, and how to revert it. Leave the merge to me.
