@@ -48,13 +48,11 @@ If the GitHub repo is empty:
 git push -u origin main setup/long-running-sessions task/mark-done
 ```
 
-If the GitHub repo already has commits on main:
+If the GitHub repo already has commits on main (task/mark-done sits one commit on top of the setup branch):
 
 ```bash
-git fetch origin && git rebase --onto origin/main main setup/long-running-sessions && git rebase --onto setup/long-running-sessions HEAD@{1} task/mark-done
+git fetch origin && git rebase --onto origin/main main task/mark-done && git branch -f setup/long-running-sessions task/mark-done~1 && git push -u origin setup/long-running-sessions task/mark-done
 ```
-
-(Simpler: ask Claude to rebase both branches onto `origin/main` after `git fetch`.)
 
 Then open a PR from `setup/long-running-sessions` to `main` and merge it. Cloud threads start from the default branch.
 
