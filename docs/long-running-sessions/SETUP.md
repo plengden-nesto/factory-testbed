@@ -29,9 +29,8 @@ Branches:
 | Run | Result |
 |-----|--------|
 | As is | exit 0 |
-| One unit test broken | exit 2, stderr names the failed test |
-| Broken, runs 2 and 3 | exit 2 |
-| Broken, run 4 | exit 0 with `systemMessage` (gives up after 3 tries) |
+| One unit test broken, tries 1 to 3 | exit 2, stderr names the failed test |
+| Broken, try 4 | exit 0 with `systemMessage` (gives up after 3 tries) |
 | Without `CLAUDE_CODE_REMOTE` | exit 0 (hook only runs in cloud) |
 
 ## Your steps, in order
@@ -126,11 +125,18 @@ Test: open a PR with a broken test and confirm you cannot merge it.
 - Network access: Limited. Uncheck "Allow package managers" (no dependencies yet). No extra domains.
 - Setup script: none needed. The image has Node and curl.
 - Environment variables: `PORT=3999`.
+- If the cloud test in step 6 shows Node below 22, add a Node 22 install to the setup script and keep "Allow package managers" checked. `scripts/check.sh` needs Node 22+.
 - Network secrets: none.
 
 Then run `/remote-env` once in the terminal to pick it.
 
-### 6. First task
+### 6. Cloud test of the hook (do this before the first task)
+
+Paste this into a cloud session on `setup/long-running-sessions`:
+
+> Run `node --version`, then `bash scripts/check.sh` and show the output. Then break one assertion in `tests/unit/todos.test.js`, run `CLAUDE_PROJECT_DIR=$PWD bash .claude/hooks/on-stop.sh` and show the exit code (expect 2). Undo the change, run it again (expect 0), and run `rm -f /tmp/check.tries`. Do not commit anything.
+
+### 7. First task
 
 ```bash
 git switch task/mark-done && claude --cloud "$(cat docs/long-running-sessions/prompt.txt)"
@@ -139,12 +145,6 @@ git switch task/mark-done && claude --cloud "$(cat docs/long-running-sessions/pr
 Check the mode says Auto. Close the laptop. Review the PR when it comes back.
 
 Before you merge: `git diff main -- tests/acceptance/` must show only the new test file.
-
-### 7. Cloud test of the hook (macOS is not Ubuntu)
-
-Paste this into a cloud session on `setup/long-running-sessions`:
-
-> Run `bash scripts/check.sh` and show the output. Then break one assertion in `tests/unit/todos.test.js`, run `CLAUDE_PROJECT_DIR=$PWD bash .claude/hooks/on-stop.sh` and show the exit code (expect 2). Undo the change, run it again (expect 0), and run `rm -f /tmp/check.tries`. Do not commit anything.
 
 ## Things not checked
 
