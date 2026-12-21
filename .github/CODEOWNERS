@@ -1,0 +1,9 @@
+# Files that decide what passes, plus risky paths. Enforced only if branch rules require code-owner review.
+/.github/            @plengden-nesto
+/.claude/            @plengden-nesto
+/scripts/check.sh    @plengden-nesto
+/tests/acceptance/   @plengden-nesto
+/package.json        @plengden-nesto
+/REVIEW.md           @plengden-nesto
+/CLAUDE.md           @plengden-nesto
+/src/server.js       @plengden-nesto
