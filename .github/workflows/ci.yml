@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  # Require this job by name ("check") in branch rules. No `if:` on purpose:
+  # a skipped job counts as passed.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fast checks (same as the Stop hook)
+        run: bash scripts/check.sh
+      - name: Slow checks (CI only)
+        run: echo "No slow checks yet. Add anything over ~2 minutes here, not in scripts/check.sh."
