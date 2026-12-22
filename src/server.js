@@ -6,11 +6,26 @@ function send(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
+// Reads a JSON request body. An empty body counts as {}.
+// Anything that is not a JSON object (null, an array, a number, a string) is a 400.
 async function readJson(req) {
   let raw = "";
   for await (const chunk of req) raw += chunk;
   if (raw === "") return {};
-  return JSON.parse(raw);
+  const body = JSON.parse(raw);
+  if (body === null || typeof body !== "object" || Array.isArray(body)) {
+    throw new ValidationError("request body must be a JSON object");
+  }
+  return body;
+}
+
+// Parses the optional ?done= filter. Only the exact strings "true" and "false" are accepted.
+function parseDoneFilter(searchParams) {
+  const values = searchParams.getAll("done");
+  if (values.length === 0) return undefined;
+  if (values.length === 1 && values[0] === "true") return true;
+  if (values.length === 1 && values[0] === "false") return false;
+  throw new ValidationError('done filter must be "true" or "false"');
 }
 
 export function createServer(store = createStore()) {
@@ -21,7 +36,7 @@ export function createServer(store = createStore()) {
         return send(res, 200, { ok: true });
       }
       if (req.method === "GET" && url.pathname === "/todos") {
-        return send(res, 200, store.list());
+        return send(res, 200, store.list({ done: parseDoneFilter(url.searchParams) }));
       }
       if (req.method === "POST" && url.pathname === "/todos") {
         const body = await readJson(req);
@@ -30,6 +45,12 @@ export function createServer(store = createStore()) {
       const match = url.pathname.match(/^\/todos\/(\d+)$/);
       if (req.method === "GET" && match) {
         const todo = store.get(Number(match[1]));
+        return todo ? send(res, 200, todo) : send(res, 404, { error: "not found" });
+      }
+      if (req.method === "PATCH" && match) {
+        // The body is checked before the id, so a bad body is a 400 even for an unknown id.
+        const body = await readJson(req);
+        const todo = store.setDone(Number(match[1]), body.done);
         return todo ? send(res, 200, todo) : send(res, 404, { error: "not found" });
       }
       return send(res, 404, { error: "not found" });
