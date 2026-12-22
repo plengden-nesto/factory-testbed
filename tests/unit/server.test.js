@@ -64,3 +64,51 @@ test("unknown paths and methods are still a 404", async () => {
     assert.equal((await raw("GET", "/nope")).status, 404);
   });
 });
+
+test("an invalid request URL is a 400 and the server keeps running", async () => {
+  const net = await import("node:net");
+  const server = createServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address();
+  try {
+    const reply = await new Promise((resolve, reject) => {
+      const sock = net.connect(port, "127.0.0.1", () => sock.end("GET // HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n"));
+      let data = "";
+      sock.on("data", (d) => (data += d));
+      sock.on("end", () => resolve(data));
+      sock.on("error", reject);
+    });
+    assert.match(reply, /^HTTP\/1\.1 400/);
+    assert.equal((await fetch(`http://127.0.0.1:${port}/health`)).status, 200);
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+});
+
+test("a UTF-8 character split across body chunks is kept intact", async () => {
+  const net = await import("node:net");
+  const server = createServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address();
+  try {
+    const body = Buffer.from(JSON.stringify({ title: "café" }));
+    const cut = body.indexOf(0xc3) + 1; // between the two bytes of "é"
+    const reply = await new Promise((resolve, reject) => {
+      const sock = net.connect(port, "127.0.0.1", () => {
+        sock.write(`POST /todos HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n`);
+        sock.write(body.subarray(0, cut));
+        setTimeout(() => sock.end(body.subarray(cut)), 50);
+      });
+      let data = "";
+      sock.setEncoding("utf8");
+      sock.on("data", (d) => (data += d));
+      sock.on("end", () => resolve(data));
+      sock.on("error", reject);
+    });
+    assert.match(reply, /^HTTP\/1\.1 201/);
+    assert.match(reply, /"title":"café"/); // body may be chunk-encoded, so match the text
+    assert.doesNotMatch(reply, /\uFFFD/);
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+});

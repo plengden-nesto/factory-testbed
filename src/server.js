@@ -9,8 +9,10 @@ function send(res, status, body) {
 // Reads a JSON request body. An empty body counts as {}.
 // Anything that is not a JSON object (null, an array, a number, a string) is a 400.
 async function readJson(req) {
-  let raw = "";
-  for await (const chunk of req) raw += chunk;
+  // Join the raw bytes before decoding, so a UTF-8 character split across chunks stays intact.
+  const chunks = [];
+  for await (const chunk of req) chunks.push(chunk);
+  const raw = Buffer.concat(chunks).toString("utf8");
   if (raw === "") return {};
   const body = JSON.parse(raw);
   if (body === null || typeof body !== "object" || Array.isArray(body)) {
@@ -28,10 +30,19 @@ function parseDoneFilter(searchParams) {
   throw new ValidationError('done filter must be "true" or "false"');
 }
 
+// Some request targets (for example "//") are not valid URLs. They are a 400, not a crash.
+function parseUrl(target) {
+  try {
+    return new URL(target, "http://localhost");
+  } catch {
+    throw new ValidationError("invalid request URL");
+  }
+}
+
 export function createServer(store = createStore()) {
   return http.createServer(async (req, res) => {
-    const url = new URL(req.url, "http://localhost");
     try {
+      const url = parseUrl(req.url);
       if (req.method === "GET" && url.pathname === "/health") {
         return send(res, 200, { ok: true });
       }
