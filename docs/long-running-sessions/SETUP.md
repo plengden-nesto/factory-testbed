@@ -35,7 +35,7 @@ Branches:
 
 ## Your steps, in order
 
-### 1. Fix GitHub login and push
+### 1. Fix GitHub login and push (done 2026-12-21)
 
 ```bash
 gh auth login -h github.com
@@ -55,14 +55,14 @@ git fetch origin && git rebase --onto origin/main main task/mark-done && git bra
 
 Then open a PR from `setup/long-running-sessions` to `main` and merge it. Cloud threads start from the default branch.
 
-### 2. Your own settings (`~/.claude/settings.json`)
+### 2. Your own settings (`~/.claude/settings.json`) (done 2026-12-22)
 
 Not in the repo on purpose: these are per machine and do not travel to the cloud.
+Back up the file first.
 
 ```json
 {
   "autoMode": {
-    "environment": ["$defaults", "Source control: the plengden-nesto account on GitHub and its repos"],
     "allow": ["$defaults"],
     "soft_deny": ["$defaults"],
     "hard_deny": ["$defaults"]
@@ -72,6 +72,7 @@ Not in the repo on purpose: these are per machine and do not travel to the cloud
     "autoAllowBashIfSandboxed": false,
     "allowUnsandboxedCommands": false,
     "failIfUnavailable": true,
+    "network": { "allowLocalBinding": true },
     "credentials": {
       "envVars": [
         { "name": "GITHUB_PERSONAL_ACCESS_TOKEN", "mode": "deny" },
@@ -82,23 +83,22 @@ Not in the repo on purpose: these are per machine and do not travel to the cloud
 }
 ```
 
-Add these to `permissions.deny` (you have `Read(**/.ssh/**)` already):
+Notes:
+- Leave `autoMode.environment` out. `/auto-mode-setup` (step 3) writes it, and in Claude Code 2.1.318 it refuses `"$defaults"` in that list, unlike the article. Pick "scan shell history: false" there, because shell history can hold secrets.
+- `allowLocalBinding` is needed because the acceptance tests start the API on a local port. Without it they fail with `listen EPERM`. It only allows listening on this machine, not new outbound access.
+- With the sandbox on, sandboxed commands cannot read your Claude Code login or reach hosts that are not allowed (such as `github.com` for `git push`) until auto mode allows them.
+
+Add this to `permissions.deny` (you have `Read(**/.ssh/**)` already):
 
 ```json
-"Read(~/.aws/**)", "Read(~/.config/gh/**)"
+"Read(~/.aws/**)"
 ```
 
-Found in your settings, worth a look:
-- Broad allow rules `Read`, `Edit`, `Bash(npm run *)` skip the auto mode classifier. `Bash(npm run *)` lets any npm script run unchecked. Remove what you do not need, or set `autoMode.classifyAllShell` to `true`.
-- `GITHUB_PERSONAL_ACCESS_TOKEN` is stored as plain text in `env`. Its token is also invalid now. Consider a narrow-scope token kept outside that file.
+Remove `Bash(npm run *)` from `permissions.allow`. It lets any npm script run with no check. (`/auto-mode-setup` offers this too.)
 
-Test the sandbox for one session first:
+`GITHUB_PERSONAL_ACCESS_TOKEN` is stored as plain text in `env`, and the token is invalid. Consider a narrow-scope token kept outside that file.
 
-```bash
-claude --settings '{"sandbox": {"enabled": true, "allowUnsandboxedCommands": false}}'
-```
-
-Ask Claude to run `touch ../hello.txt`. It must fail.
+Test: start Claude in the repo root and ask it to run `touch ../hello.txt` (outside the project). It must fail with "Operation not permitted".
 
 ### 3. Commands to run in Claude Code
 
@@ -108,7 +108,7 @@ Ask Claude to run `touch ../hello.txt`. It must fail.
 - `/auto-mode-setup`, then `claude auto-mode critique`
 - `/install-github-app` (pick the review workflow)
 
-### 4. GitHub branch rules for `main`
+### 4. GitHub branch rules for `main` (done 2026-12-21)
 
 - Require a PR.
 - Require status check `check` from GitHub Actions (pin the source).
@@ -116,9 +116,10 @@ Ask Claude to run `touch ../hello.txt`. It must fail.
 - Dismiss stale approvals. Include admins. Take yourself off the bypass list.
 - Code-owner review: skip it, you work alone (you cannot approve your own PR). Turn it on when someone else joins.
 - No deploys exist, so no GitHub environment is needed yet.
-- Private repo? Branch rules need a paid GitHub plan.
+- The repo is public, so branch rules work on the free plan.
 
-Test: open a PR with a broken test and confirm you cannot merge it.
+Tested: a PR with a broken test showed `BLOCKED`, and a direct push to `main` was refused.
+Every change to `main` now needs a PR with a green `check` job.
 
 ### 5. Cloud environment (claude.ai/code → New environment)
 
@@ -148,7 +149,6 @@ Before you merge: `git diff main -- tests/acceptance/` must show only the new te
 
 ## Things not checked
 
-- The GitHub repo state (empty or not) and its branch rules: `gh` login is broken.
 - The hook in a real cloud session (Ubuntu). Only proven on macOS.
 - Whether your plan includes cloud sessions, Projects, and Code Review.
 - `/doctor prompt-audit`, `/permissions`, `/hooks` output: those run inside Claude Code only.
