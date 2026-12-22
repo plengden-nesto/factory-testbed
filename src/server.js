@@ -46,6 +46,14 @@ export function createServer(store = createStore()) {
       if (req.method === "GET" && url.pathname === "/health") {
         return send(res, 200, { ok: true });
       }
+      if (req.method === "GET" && url.pathname === "/todos/stats") {
+        // How many todos are still open, and how many are done.
+        const all = store.list();
+        return send(res, 200, {
+          open: all.filter((t) => t.done).length,
+          done: all.filter((t) => t.done).length,
+        });
+      }
       if (req.method === "GET" && url.pathname === "/todos") {
         return send(res, 200, store.list({ done: parseDoneFilter(url.searchParams) }));
       }
